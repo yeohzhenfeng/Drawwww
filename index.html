@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>抽签工具（不重复｜可导入｜刷新保留）</title>
+  <style>
+    :root{
+      --bg1:#070a18;
+      --bg2:#0b1228;
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.04);
+      --line: rgba(255,255,255,.12);
+      --text:#ecf2ff;
+      --muted:#a9b7e6;
+      --accent:#7aa2ff;
+      --good:#44d19d;
+      --warn:#ffcc66;
+      --bad:#ff6b6b;
+      --shadow: 0 14px 40px rgba(0,0,0,.45);
+      --radius:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(900px 520px at 12% 12%, rgba(122,162,255,.30), transparent 58%),
+        radial-gradient(720px 520px at 86% 18%, rgba(68,209,157,.20), transparent 60%),
+        radial-gradient(900px 620px at 55% 88%, rgba(255,204,102,.14), transparent 58%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+
+    .wrap{max-width:1200px;margin:0 auto;padding:18px 18px 28px}
+    header{
+      display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+      padding:10px 0 14px;
+    }
+    h1{margin:0;font-size:20px;letter-spacing:.3px}
+    .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.45}
+
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:8px 12px;border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.05);
+      box-shadow: 0 10px 28px rgba(0,0,0,.25);
+      color:var(--muted);
+      user-select:none;
+      white-space:nowrap;
+      font-size:12px;
+    }
+
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      border-radius:var(--radius);
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, var(--card), var(--card2));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .cardHead{
+      padding:14px 14px 10px;
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      border-bottom:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+    }
+    .title{
+      display:flex;align-items:center;gap:10px;
+      font-size:14px;
+    }
+    .badge{
+      font-family:var(--mono);
+      font-size:12px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      color:var(--muted);
+      background: rgba(255,255,255,.04);
+      user-select:none;
+    }
+
+    .cardBody{padding:14px}
+
+    textarea{
+      width:100%;
+      min-height:260px;
+      resize:vertical;
+      padding:12px 12px;
+      border-radius:16px;
+      border:1px solid var(--line);
+      background: rgba(6,10,24,.55);
+      color:var(--text);
+      outline:none;
+      font-size:13px;
+      line-height:1.55;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.03);
+    }
+    textarea:focus{
+      border-color: rgba(122,162,255,.60);
+      box-shadow: 0 0 0 4px rgba(122,162,255,.18);
+    }
+
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .controls{display:grid;gap:12px;margin-top:12px}
+    .hint{font-size:12px;color:var(--muted);line-height:1.5}
+
+    input[type="text"]{
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background: rgba(6,10,24,.55);
+      color:var(--text);
+      outline:none;
+      font-size:13px;
+      min-width: 180px;
+    }
+    input[type="text"]:focus{
+      border-color: rgba(122,162,255,.60);
+      box-shadow: 0 0 0 4px rgba(122,162,255,.18);
+    }
+
+    .btn{
+      appearance:none;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:13px;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,.09); }
+    .btn:active{ transform: translateY(1px); }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; }
+
+    .btn.primary{
+      border-color: rgba(122,162,255,.60);
+      background: linear-gradient(180deg, rgba(122,162,255,.38), rgba(122,162,255,.16));
+      box-shadow: 0 10px 26px rgba(122,162,255,.12);
+    }
+    .btn.good{
+      border-color: rgba(68,209,157,.62);
+      background: linear-gradient(180deg, rgba(68,209,157,.28), rgba(68,209,157,.12));
+      box-shadow: 0 10px 26px rgba(68,209,157,.10);
+    }
+    .btn.warn{
+      border-color: rgba(255,204,102,.72);
+      background: linear-gradient(180deg, rgba(255,204,102,.26), rgba(255,204,102,.12));
+    }
+    .btn.bad{
+      border-color: rgba(255,107,107,.68);
+      background: linear-gradient(180deg, rgba(255,107,107,.22), rgba(255,107,107,.10));
+    }
+
+    /* Stage */
+    .stage{
+      border-radius: 20px;
+      border:1px solid var(--line);
+      background:
+        radial-gradient(900px 360px at 50% 0%, rgba(122,162,255,.18), transparent 60%),
+        radial-gradient(700px 360px at 50% 100%, rgba(68,209,157,.12), transparent 60%),
+        rgba(6,10,24,.55);
+      padding:16px;
+      display:grid;
+      gap:12px;
+      position:relative;
+      overflow:hidden;
+      isolation:isolate;
+    }
+    .stage::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,.08), transparent);
+      transform: translateX(-55%);
+      animation: sheen 7s linear infinite;
+      pointer-events:none;
+      z-index:0;
+    }
+    @keyframes sheen{
+      0%{ transform: translateX(-55%); }
+      100%{ transform: translateX(55%); }
+    }
+
+    .display{
+      position:relative;
+      z-index:1;
+      font-family: var(--mono);
+      font-size: 30px;
+      letter-spacing: .35px;
+      padding: 20px 14px;
+      border-radius: 18px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      min-height: 86px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      word-break: break-word;
+    }
+    .display.small{ font-size: 18px; }
+    .display.win{
+      border-color: rgba(68,209,157,.65);
+      box-shadow: 0 0 0 5px rgba(68,209,157,.16), 0 18px 50px rgba(0,0,0,.35);
+      animation: pop .45s ease-out;
+    }
+    @keyframes pop{
+      0%{ transform: scale(.98); }
+      60%{ transform: scale(1.02); }
+      100%{ transform: scale(1); }
+    }
+
+    .statusRow{
+      position:relative;
+      z-index:1;
+      display:flex;gap:10px;flex-wrap:wrap;
+      align-items:center;justify-content:space-between;
+    }
+    .stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .stat{
+      padding:8px 10px;border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      font-size:12px;color:var(--muted);
+      display:flex;gap:8px;align-items:center;
+      user-select:none;
+    }
+    .dot{width:8px;height:8px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 3px rgba(122,162,255,.14)}
+    .dot.good{background:var(--good);box-shadow:0 0 0 3px rgba(68,209,157,.14)}
+    .dot.warn{background:var(--warn);box-shadow:0 0 0 3px rgba(255,204,102,.14)}
+
+    /* Lists */
+    .list{display:grid;grid-template-columns: 1fr 1fr;gap:12px;margin-top:12px}
+    @media (max-width: 980px){ .list{grid-template-columns:1fr} }
+
+    .box{
+      border-radius:18px;
+      border:1px solid var(--line);
+      background: rgba(6,10,24,.48);
+      overflow:hidden;
+    }
+    .boxHead{
+      padding:10px 12px;
+      border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      background: rgba(0,0,0,.14);
+    }
+    .boxHead strong{font-size:13px}
+    .boxBody{
+      padding:10px 12px;
+      max-height:260px;
+      overflow:auto;
+      font-size:13px;
+      line-height:1.55;
+      color: var(--text);
+    }
+
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:7px 10px;border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      margin: 6px 6px 0 0;
+      font-family: var(--mono);
+      font-size:12px;
+      color: var(--text);
+    }
+
+    .toast{
+      position: fixed;
+      left:50%;
+      transform: translateX(-50%);
+      bottom: 18px;
+      background: rgba(0,0,0,.58);
+      border:1px solid var(--line);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
+      z-index:999;
+    }
+    .toast.show{ opacity:1; transform: translateX(-50%) translateY(-4px); }
+
+    .kbd{
+      font-family: var(--mono);
+      border:1px solid var(--line);
+      border-bottom-color: rgba(255,255,255,.18);
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    /* Confetti canvas */
+    #confetti{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+      pointer-events:none;
+      z-index:2;
+      opacity:0;
+      transition: opacity .2s ease;
+    }
+    #confetti.show{ opacity:1; }
+
+    /* Fullscreen mode */
+    .fullscreen{
+      position:fixed; inset:0;
+      background:
+        radial-gradient(900px 520px at 12% 12%, rgba(122,162,255,.30), transparent 58%),
+        radial-gradient(720px 520px at 86% 18%, rgba(68,209,157,.20), transparent 60%),
+        radial-gradient(900px 620px at 55% 88%, rgba(255,204,102,.14), transparent 58%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      padding: 18px;
+      z-index: 9999;
+      display:none;
+      overflow:auto;
+    }
+    .fullscreen.show{display:block}
+    .fsCard{max-width:980px;margin:0 auto}
+    .fsBig{
+      font-size:44px !important;
+      min-height: 140px !important;
+      padding: 28px 18px !important;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🎯 抽签工具</h1>
+        <div class="sub">
+          不重复抽取｜抽过进历史｜支持批量导入｜自动保存，刷新不丢。适合 GitHub Pages。
+        </div>
+      </div>
+      <div class="pill" id="pill">状态：未开始</div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Input / Import -->
+      <section class="card">
+        <div class="cardHead">
+          <div class="title">🧾 数据（可抽列表） <span class="badge">一行一个</span></div>
+          <div class="row">
+            <button class="btn" id="btnImport" title="导入 txt/csv">导入</button>
+            <button class="btn warn" id="btnDemo" title="填入示例">示例</button>
+            <input id="fileInput" type="file" accept=".txt,.csv,text/plain,text/csv" style="display:none" />
+          </div>
+        </div>
+        <div class="cardBody">
+          <textarea id="itemsInput" placeholder="例如：
+A
+B
+C
+...（一行一个）"></textarea>
+
+          <div class="controls">
+            <div class="row">
+              <label style="font-size:12px;color:var(--muted);">搜索（只影响右边列表显示）</label>
+              <input id="search" type="text" placeholder="输入关键词过滤剩余/历史…" />
+            </div>
+
+            <div class="row">
+              <button class="btn primary" id="btnApply">更新列表</button>
+              <button class="btn good" id="btnDraw">开始抽一个</button>
+              <button class="btn" id="btnUndo">撤销上一次</button>
+              <button class="btn bad" id="btnReset">重置（清空历史）</button>
+            </div>
+
+            <div class="row">
+              <button class="btn" id="btnCopyHistory">复制历史</button>
+              <button class="btn" id="btnDownloadHistory">下载历史.txt</button>
+              <button class="btn" id="btnFullscreen">展示模式</button>
+            </div>
+
+            <div class="hint">
+              快捷键：<span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> 抽一个｜
+              数据自动去重、去空行｜刷新会保留状态（浏览器本地保存）。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Stage + Lists -->
+      <section class="card">
+        <div class="cardHead">
+          <div class="title">🎲 抽签舞台 <span class="badge" id="saveBadge">已保存</span></div>
+          <div class="row">
+            <span class="badge" id="modeBadge">不重复：ON</span>
+          </div>
+        </div>
+
+        <div class="cardBody">
+          <div class="stage">
+            <canvas id="confetti"></canvas>
+            <div class="display" id="display">准备就绪</div>
+
+            <div class="statusRow">
+              <div class="stats">
+                <div class="stat"><span class="dot"></span> 总数：<b id="statTotal">0</b></div>
+                <div class="stat"><span class="dot good"></span> 剩余：<b id="statRemaining">0</b></div>
+                <div class="stat"><span class="dot warn"></span> 历史：<b id="statHistory">0</b></div>
+              </div>
+              <div class="stat">最近抽中：<b id="lastPick">—</b></div>
+            </div>
+          </div>
+
+          <div class="list">
+            <div class="box">
+              <div class="boxHead">
+                <strong>✅ 历史记录（已抽中）</strong>
+                <span class="badge" id="historyBadge">0</span>
+              </div>
+              <div class="boxBody" id="historyBox"></div>
+            </div>
+
+            <div class="box">
+              <div class="boxHead">
+                <strong>🟦 剩余（未抽中）</strong>
+                <span class="badge" id="remainingBadge">0</span>
+              </div>
+              <div class="boxBody" id="remainingBox"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Fullscreen display mode -->
+  <div class="fullscreen" id="fullscreen">
+    <div class="fsCard card">
+      <div class="cardHead">
+        <div class="title">📺 展示模式（大屏）</div>
+        <div class="row">
+          <button class="btn" id="btnExitFullscreen">退出</button>
+        </div>
+      </div>
+      <div class="cardBody">
+        <div class="stage">
+          <canvas id="confettiFs"></canvas>
+          <div class="display fsBig" id="displayFs">准备就绪</div>
+          <div class="row" style="justify-content:center;margin-top:6px">
+            <button class="btn good" id="btnDrawFs">抽一个</button>
+            <button class="btn" id="btnUndoFs">撤销</button>
+            <button class="btn bad" id="btnResetFs">重置</button>
+          </div>
+          <div class="row" style="justify-content:center;margin-top:6px;color:var(--muted);font-size:12px">
+            <span>总数：<b id="fsTotal">0</b></span> ·
+            <span>剩余：<b id="fsRemaining">0</b></span> ·
+            <span>历史：<b id="fsHistory">0</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // --------- DOM helpers ----------
+  const el = (id) => document.getElementById(id);
+
+  const itemsInput = el("itemsInput");
+  const searchInput = el("search");
+
+  const btnImport = el("btnImport");
+  const fileInput = el("fileInput");
+  const btnDemo = el("btnDemo");
+
+  const btnApply = el("btnApply");
+  const btnDraw = el("btnDraw");
+  const btnUndo = el("btnUndo");
+  const btnReset = el("btnReset");
+
+  const btnCopyHistory = el("btnCopyHistory");
+  const btnDownloadHistory = el("btnDownloadHistory");
+  const btnFullscreen = el("btnFullscreen");
+
+  const display = el("display");
+  const statTotal = el("statTotal");
+  const statRemaining = el("statRemaining");
+  const statHistory = el("statHistory");
+  const lastPick = el("lastPick");
+  const pill = el("pill");
+  const saveBadge = el("saveBadge");
+
+  const historyBox = el("historyBox");
+  const remainingBox = el("remainingBox");
+  const historyBadge = el("historyBadge");
+  const remainingBadge = el("remainingBadge");
+
+  const fullscreen = el("fullscreen");
+  const displayFs = el("displayFs");
+  const btnExitFullscreen = el("btnExitFullscreen");
+  const btnDrawFs = el("btnDrawFs");
+  const btnUndoFs = el("btnUndoFs");
+  const btnResetFs = el("btnResetFs");
+  const fsTotal = el("fsTotal");
+  const fsRemaining = el("fsRemaining");
+  const fsHistory = el("fsHistory");
+
+  const toast = el("toast");
+
+  const confettiCanvas = el("confetti");
+  const confettiCanvasFs = el("confettiFs");
+
+  // --------- Storage ----------
+  const STORAGE_KEY = "simple_draw_v2";
+  const SAVE_DEBOUNCE_MS = 160;
+  let saveTimer = null;
+
+  // --------- State ----------
+  let all = [];
+  let remaining = [];
+  let history = [];
+  let last = null;
+  let undoStack = []; // store last picked item(s) for undo (here always 1)
+
+  // --------- Utils ----------
+  const showToast = (msg) => {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove("show"), 1600);
+  };
+
+  const setSaved = (ok=true) => {
+    saveBadge.textContent = ok ? "已保存" : "保存中…";
+  };
+
+  const normalizeLines = (text) =>
+    text.replace(/^\uFEFF/, "")
+        .split(/\r?\n/g)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+  const uniqueStable = (arr) => {
+    const seen = new Set();
+    const out = [];
+    for (const x of arr) {
+      const key = x.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); out.push(x); }
+    }
+    return out;
+  };
+
+  const cryptoRandInt = (maxExclusive) => {
+    if (maxExclusive <= 0) return 0;
+    const range = maxExclusive;
+    const maxUint = 0xFFFFFFFF;
+    const limit = Math.floor((maxUint + 1) / range) * range;
+    const u32 = new Uint32Array(1);
+    while (true) {
+      crypto.getRandomValues(u32);
+      const x = u32[0];
+      if (x < limit) return x % range;
+    }
+  };
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  const safeFilename = (s) => (s || "history").replace(/[\\/:*?"<>|]/g, "_");
+
+  const downloadText = (filename, text) => {
+    const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("已复制到剪贴板");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("已复制到剪贴板");
+    }
+  };
+
+  // --------- Confetti ----------
+  function startConfetti(canvas, durationMs = 1100) {
+    const ctx = canvas.getContext("2d");
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const W = canvas.getBoundingClientRect().width;
+    const H = canvas.getBoundingClientRect().height;
+
+    const pieces = [];
+    const colors = ["#7aa2ff", "#44d19d", "#ffcc66", "#ff6b6b", "#c9b7ff", "#79f2ff"];
+
+    for (let i = 0; i < 140; i++) {
+      pieces.push({
+        x: Math.random() * W,
+        y: -20 - Math.random() * H * .3,
+        r: 3 + Math.random() * 5,
+        vx: -2 + Math.random() * 4,
+        vy: 2 + Math.random() * 5,
+        rot: Math.random() * Math.PI,
+        vr: -0.2 + Math.random() * 0.4,
+        color: colors[(Math.random() * colors.length) | 0],
+        alpha: 0.9
+      });
+    }
+
+    canvas.classList.add("show");
+    const t0 = performance.now();
+
+    function draw(t) {
+      const dt = Math.min(32, t - (draw._lt || t));
+      draw._lt = t;
+
+      ctx.clearRect(0, 0, W, H);
+      for (const p of pieces) {
+        p.x += p.vx * (dt / 16);
+        p.y += p.vy * (dt / 16);
+        p.rot += p.vr * (dt / 16);
+        p.vy += 0.06 * (dt / 16); // gravity
+        p.alpha *= 0.997;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.r, -p.r, p.r * 2.1, p.r * 1.2);
+        ctx.restore();
+      }
+
+      if (t - t0 < durationMs) {
+        requestAnimationFrame(draw);
+      } else {
+        canvas.classList.remove("show");
+        ctx.clearRect(0, 0, W, H);
+      }
+    }
+    requestAnimationFrame(draw);
+
+    // keep responsive
+    clearTimeout(startConfetti._rt);
+    startConfetti._rt = setTimeout(() => resize(), 0);
+    window.addEventListener("resize", resize, { once:true });
+  }
+
+  // --------- Rendering ----------
+  const renderChips = (container, list) => {
+    if (!list.length) {
+      container.innerHTML = `<span style="color:var(--muted)">（空）</span>`;
+      return;
+    }
+    container.innerHTML = "";
+    for (const name of list) {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = name;
+      container.appendChild(chip);
+    }
+  };
+
+  const applyFilter = (arr) => {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    if (!q) return arr;
+    return arr.filter(x => x.toLowerCase().includes(q));
+  };
+
+  const updateUI = () => {
+    statTotal.textContent = all.length;
+    statRemaining.textContent = remaining.length;
+    statHistory.textContent = history.length;
+
+    historyBadge.textContent = history.length;
+    remainingBadge.textContent = remaining.length;
+
+    lastPick.textContent = last ?? "—";
+
+    const remShow = applyFilter(remaining).slice().sort((a,b)=>a.localeCompare(b,'zh-Hans'));
+    const histShow = applyFilter(history).slice().reverse(); // latest first
+
+    renderChips(remainingBox, remShow);
+    renderChips(historyBox, histShow);
+
+    fsTotal.textContent = all.length;
+    fsRemaining.textContent = remaining.length;
+    fsHistory.textContent = history.length;
+
+    // pill status
+    if (!all.length) pill.textContent = "状态：未开始（无数据）";
+    else if (!remaining.length) pill.textContent = "状态：已抽完";
+    else pill.textContent = "状态：可抽取";
+
+    // Stage text
+    if (!all.length) {
+      display.textContent = "请先输入/导入数据";
+      displayFs.textContent = "请先输入/导入数据";
+    } else if (!last) {
+      display.textContent = "准备就绪";
+      displayFs.textContent = "准备就绪";
+    }
+
+    // keep textarea in sync for convenience
+    // (show remaining only would confuse, so show ALL as original list)
+    itemsInput.value = all.join("\n");
+  };
+
+  // --------- Persistence ----------
+  const save = () => {
+    setSaved(false);
+    const payload = { all, remaining, history, last, undoStack };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    setSaved(true);
+  };
+
+  const scheduleSave = () => {
+    setSaved(false);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      save();
+      setSaved(true);
+    }, SAVE_DEBOUNCE_MS);
+  };
+
+  const load = () => {
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.all)) return false;
+      all = data.all || [];
+      remaining = data.remaining || [];
+      history = data.history || [];
+      last = data.last || null;
+      undoStack = data.undoStack || [];
+      return true;
+    }catch{
+      return false;
+    }
+  };
+
+  // --------- Core actions ----------
+  const setListFromText = (text, keepProgress=false) => {
+    const lines = uniqueStable(normalizeLines(text));
+    all = lines;
+
+    if (!keepProgress) {
+      remaining = lines.slice();
+      history = [];
+      last = null;
+      undoStack = [];
+    } else {
+      // keep progress: intersect remaining/history with new all
+      const setAll = new Set(lines.map(x=>x.toLowerCase()));
+      remaining = uniqueStable(remaining.filter(x=>setAll.has(x.toLowerCase())));
+      history = uniqueStable(history.filter(x=>setAll.has(x.toLowerCase())));
+      // if some items in all are not in remaining/history, put them into remaining
+      const used = new Set([...remaining, ...history].map(x=>x.toLowerCase()));
+      for (const x of lines) if (!used.has(x.toLowerCase())) remaining.push(x);
+      remaining = uniqueStable(remaining);
+      // if remaining+history doesn't cover all due to weirdness, fix:
+      remaining = remaining.filter(x => !history.some(h=>h.toLowerCase()===x.toLowerCase()));
+    }
+
+    scheduleSave();
+    updateUI();
+    showToast(all.length ? `已加载 ${all.length} 个` : "数据为空");
+  };
+
+  const applyFromTextarea = () => {
+    // 默认：更新列表会“保留进度”（避免用户只是想补充/修正数据）
+    const keep = true;
+    setListFromText(itemsInput.value, keep);
+  };
+
+  const resetProgress = () => {
+    if (!all.length) {
+      showToast("没有数据可重置");
+      return;
+    }
+    remaining = all.slice();
+    history = [];
+    last = null;
+    undoStack = [];
+    scheduleSave();
+    updateUI();
+    display.classList.remove("win");
+    displayFs.classList.remove("win");
+    showToast("已重置（清空历史）");
+  };
+
+  const undoLast = () => {
+    const item = undoStack.pop();
+    if (!item) {
+      showToast("没有可撤销的记录");
+      return;
+    }
+    // remove from history (latest occurrence)
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (history[i].toLowerCase() === item.toLowerCase()) {
+        history.splice(i, 1);
+        break;
+      }
+    }
+    // put back into remaining if not exists
+    if (!remaining.some(x=>x.toLowerCase()===item.toLowerCase())) remaining.push(item);
+    last = null;
+
+    scheduleSave();
+    updateUI();
+    display.textContent = "已撤销";
+    displayFs.textContent = "已撤销";
+    showToast("撤销成功");
+  };
+
+  const animateRolling = async () => {
+    if (!remaining.length) return;
+    const durationMs = 1100;
+    const start = performance.now();
+    display.classList.add("small");
+    displayFs.classList.add("small");
+    display.classList.remove("win");
+    displayFs.classList.remove("win");
+
+    while (performance.now() - start < durationMs) {
+      await sleep(70);
+      const name = remaining[cryptoRandInt(remaining.length)];
+      display.textContent = name;
+      displayFs.textContent = name;
+    }
+  };
+
+  const drawOne = async () => {
+    if (!all.length) { showToast("请先输入/导入数据，再点“更新列表”"); return; }
+    if (!remaining.length) { showToast("已经抽完啦"); return; }
+
+    btnDraw.disabled = true;
+    btnUndo.disabled = true;
+    btnReset.disabled = true;
+
+    await animateRolling();
+
+    const idx = cryptoRandInt(remaining.length);
+    const picked = remaining[idx];
+
+    // move to history
+    remaining.splice(idx, 1);
+    history.push(picked);
+    undoStack.push(picked);
+    last = picked;
+
+    // show result
+    display.classList.remove("small");
+    displayFs.classList.remove("small");
+    display.textContent = `🎉 抽中：${picked}`;
+    displayFs.textContent = `🎉 抽中：${picked}`;
+    display.classList.add("win");
+    displayFs.classList.add("win");
+
+    // confetti
+    startConfetti(confettiCanvas, 1050);
+    startConfetti(confettiCanvasFs, 1050);
+
+    scheduleSave();
+    updateUI();
+
+    btnDraw.disabled = false;
+    btnUndo.disabled = false;
+    btnReset.disabled = false;
+  };
+
+  // --------- Import ----------
+  const parseCSVFirstColumn = (text) => {
+    const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    const out = [];
+    for (const line of lines) {
+      // naive: split by comma, take first col
+      const first = (line.split(",")[0] || "").trim();
+      const name = first.replace(/^"(.*)"$/, "$1").trim();
+      if (name) out.push(name);
+    }
+    return out;
+  };
+
+  const importFile = async (file) => {
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const text = await file.text();
+    let names = [];
+    if (ext === "csv") names = parseCSVFirstColumn(text);
+    else names = normalizeLines(text);
+
+    names = uniqueStable(names);
+
+    if (!names.length) {
+      showToast("导入失败：没有读到内容");
+      return;
+    }
+
+    // 导入：默认覆盖 all（更直观），并重置进度
+    setListFromText(names.join("\n"), false);
+    showToast(`已导入 ${names.length} 个（已重置进度）`);
+  };
+
+  // --------- Export ----------
+  const exportHistoryText = () => {
+    const now = new Date();
+    return [
+      `抽签历史（已抽中）`,
+      `时间：${now.toLocaleString()}`,
+      `总数：${all.length}`,
+      `剩余：${remaining.length}`,
+      `历史：${history.length}`,
+      ``,
+      `=== 历史（按抽取顺序）===`,
+      history.join("\n") || "(空)"
+    ].join("\n");
+  };
+
+  // --------- Events ----------
+  btnApply.addEventListener("click", applyFromTextarea);
+  btnDraw.addEventListener("click", drawOne);
+  btnUndo.addEventListener("click", undoLast);
+  btnReset.addEventListener("click", resetProgress);
+
+  btnImport.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    await importFile(file);
+    fileInput.value = "";
+  });
+
+  btnDemo.addEventListener("click", () => {
+    const demo = [];
+    for (let i=1;i<=100;i++) demo.push(`项目-${String(i).padStart(3,"0")}`);
+    setListFromText(demo.join("\n"), false);
+    showToast("已填入示例 100 个（并重置进度）");
+  });
+
+  searchInput.addEventListener("input", () => updateUI());
+
+  btnCopyHistory.addEventListener("click", () => copyText(exportHistoryText()));
+  btnDownloadHistory.addEventListener("click", () => {
+    downloadText(`${safeFilename("抽签历史")}.txt`, exportHistoryText());
+    showToast("已开始下载");
+  });
+
+  // Fullscreen mode
+  btnFullscreen.addEventListener("click", () => {
+    fullscreen.classList.add("show");
+    displayFs.textContent = last ? `🎉 抽中：${last}` : (all.length ? "准备就绪" : "请先输入/导入数据");
+    updateUI();
+  });
+  btnExitFullscreen.addEventListener("click", () => fullscreen.classList.remove("show"));
+  btnDrawFs.addEventListener("click", drawOne);
+  btnUndoFs.addEventListener("click", undoLast);
+  btnResetFs.addEventListener("click", resetProgress);
+
+  // keyboard shortcut Ctrl+Enter
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") drawOne();
+    if (e.key === "Escape") fullscreen.classList.remove("show");
+  });
+
+  // --------- Init ----------
+  const loaded = load();
+  if (loaded) {
+    showToast("已恢复上次状态");
+  } else {
+    // initial
+    all = [];
+    remaining = [];
+    history = [];
+    last = null;
+    undoStack = [];
+  }
+  updateUI();
+  setSaved(true);
+
+})();
+</script>
+</body>
+</html>
